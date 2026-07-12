@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# DuckLake local catalog cache
+.ducklake/
+
+# Terraform
+infra/.terraform/
+infra/*.tfplan
+infra/tfplan
