@@ -70,7 +70,7 @@ def test_full_pipeline_second_run_skips(ephemeral_bucket, gcs_fs, tmp_path):
         assert len(first) == 1
         (uri,) = first.values()
         assert uri == (
-            f"gs://{ephemeral_bucket}/bronze/webfiles/madison/tax_roll/year=2025/data.parquet"
+            f"gs://{ephemeral_bucket}/webfiles/madison/tax_roll/year=2025/data.parquet"
         )
         gcs_fs.invalidate_cache()
         with gcs_fs.open(uri, "rb") as f:

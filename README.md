@@ -27,6 +27,33 @@ uv run stmsn-ingest webfiles [--config config/webfiles_datasets.yaml] [--dataset
 `--dry-run` writes a 1000-row sample to a local temp directory (or
 `--local-dir`) and touches neither GCS nor the catalog.
 
+## Configuration from dbt sources
+
+Datasets can be documented once in the dbt project's `sources:` instead of in
+`config/*.yaml`, so the endpoint, the bronze path and the ingestion options live
+next to the models that consume them:
+
+```bash
+uv run stmsn-ingest run --select tag:monthly --dbt-project .   # every pipeline that tag touches
+uv run stmsn-ingest arcgis --dbt-project . --select tag:parcels
+uv run stmsn-ingest validate-dbt --dbt-project .               # no GCS, no catalog; CI-safe
+```
+
+- **`loader:`** on the source picks the pipeline (`stmsn-ingest.arcgis`,
+  `stmsn-ingest.webfiles`). A source without one is invisible here.
+- **`tags:`** on each table are selected with `--select tag:<name>` — dbt's own
+  syntax, and the same string `dbt build --select` takes, so one selector drives
+  ingestion and the build that follows.
+- **`meta.endpoint`** is the upstream URL; **`meta.ingest`** holds the pipeline
+  options. dbt validates nothing inside `meta`, so `dbt_sources.py` does, with
+  unknown keys rejected rather than silently ignored.
+- **`config.external_location` is authoritative** — it is the path ingestion must
+  write to, and `validate-dbt` fails when `layout.py` would write elsewhere.
+
+`--config` and `--dbt-project` are mutually exclusive; the YAML files still work.
+Only `tag:` selectors are accepted — dbt's wider grammar is refused rather than
+reimplemented, so a selector never means two different things.
+
 ## Architecture rules
 
 - **`layout.py` owns every GCS path.** No other module concatenates one.

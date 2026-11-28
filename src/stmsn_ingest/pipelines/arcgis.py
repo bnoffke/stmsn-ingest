@@ -21,8 +21,11 @@ from stmsn_ingest.validation.validator import DataValidator, ValidationError
 SOURCE = "arcgis"
 
 
-def load_config(config_path: str) -> dict:
-    with open(config_path) as f:
+def load_config(config: str | dict) -> dict:
+    """A config file path, or an already-built config dict (from dbt sources)."""
+    if isinstance(config, dict):
+        return config
+    with open(config) as f:
         return yaml.safe_load(f)
 
 
@@ -50,7 +53,7 @@ def _normalize_records(records: list[dict]) -> list[dict]:
 
 
 def run_pipeline(
-    config_path: str,
+    config_path: str | dict,
     bucket: str,
     fs,
     *,

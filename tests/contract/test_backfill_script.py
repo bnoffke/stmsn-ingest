@@ -36,17 +36,16 @@ def seed(root: Path, year: int, rows: int, name="data.parquet"):
     pd.DataFrame({"a": range(rows)}).to_parquet(d / name)
 
 
-def test_build_records_scans_both_layouts_and_dedups(tmp_path):
-    seed(tmp_path / "webfiles", 2023, 10, "f39c7aa42c.parquet")  # old dlt layout
+def test_build_records_scans_partitions(tmp_path):
+    seed(tmp_path / "webfiles", 2023, 10, "f39c7aa42c.parquet")
     seed(tmp_path / "webfiles", 2024, 20, "f39c7aa42d.parquet")
-    seed(tmp_path / "bronze" / "webfiles", 2024, 99)  # duplicate year, new layout
-    seed(tmp_path / "bronze" / "webfiles", 2025, 30)
+    seed(tmp_path / "webfiles", 2025, 30)
 
     records = backfill.build_records(LocalFileSystem(), str(tmp_path), CONFIG)
 
     by_year = {r["partition_values"]["year"]: r for r in records}
     assert set(by_year) == {"2023", "2024", "2025"}
-    assert by_year["2024"]["row_count"] == 20  # old layout wins the dedup
+    assert by_year["2024"]["row_count"] == 20
     assert by_year["2025"]["row_count"] == 30
     r = by_year["2023"]
     assert r["dataset_name"] == "tax_roll" and r["jurisdiction"] == "madison"

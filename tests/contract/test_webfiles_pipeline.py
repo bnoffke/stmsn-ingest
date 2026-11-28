@@ -69,7 +69,7 @@ def test_dry_run_end_to_end(tmp_path):
 
     assert len(written) == 1
     (uri,) = written.values()
-    assert uri.endswith("bronze/webfiles/madison/tax_roll/year=2025/data.parquet")
+    assert uri.endswith("webfiles/madison/tax_roll/year=2025/data.parquet")
     df = pd.read_parquet(uri)
     assert list(df.columns) == ["parcel_number", "owner", "total_taxes"]
     assert len(df) == 3

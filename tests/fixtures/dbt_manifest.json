@@ -1,0 +1,239 @@
+{
+  "sources": {
+    "source.stmsn_dbt.arcgis.madison_alder_districts": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/arcgis/madison/alder_district_overlays/**/*.parquet"
+      },
+      "description": "Madison Alder District Overlays.",
+      "loader": "stmsn-ingest.arcgis",
+      "meta": {
+        "crs": 8193,
+        "endpoint": "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/10/query",
+        "ingest": {
+          "dataset": "alder_district_overlays"
+        }
+      },
+      "name": "madison_alder_districts",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {
+        "crs": 8193
+      },
+      "source_name": "arcgis",
+      "tags": [
+        "alder_districts",
+        "monthly"
+      ],
+      "unique_id": "source.stmsn_dbt.arcgis.madison_alder_districts"
+    },
+    "source.stmsn_dbt.arcgis.madison_area_plans": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/arcgis/madison/area_plan_overlays/**/*.parquet"
+      },
+      "description": "Madison Area Plan Overlays.",
+      "loader": "stmsn-ingest.arcgis",
+      "meta": {
+        "crs": 8193,
+        "endpoint": "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_PLANNING/MapServer/18/query",
+        "ingest": {
+          "dataset": "area_plan_overlays"
+        }
+      },
+      "name": "madison_area_plans",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {
+        "crs": 8193
+      },
+      "source_name": "arcgis",
+      "tags": [
+        "area_plans",
+        "monthly"
+      ],
+      "unique_id": "source.stmsn_dbt.arcgis.madison_area_plans"
+    },
+    "source.stmsn_dbt.arcgis.madison_impervious_surfaces": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/arcgis/madison/impervious_surfaces/**/*.parquet"
+      },
+      "description": "Madison impervious surfaces.",
+      "loader": "stmsn-ingest.arcgis",
+      "meta": {
+        "crs": 8193,
+        "endpoint": "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_ENGR/MapServer/7/query",
+        "ingest": {
+          "dataset": "impervious_surfaces"
+        }
+      },
+      "name": "madison_impervious_surfaces",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {
+        "crs": 8193
+      },
+      "source_name": "arcgis",
+      "tags": [
+        "impervious_surfaces",
+        "monthly"
+      ],
+      "unique_id": "source.stmsn_dbt.arcgis.madison_impervious_surfaces"
+    },
+    "source.stmsn_dbt.arcgis.madison_parcels": {
+      "columns": {
+        "total_taxes": {
+          "description": "Total taxes levied on the parcel.",
+          "meta": {
+            "ingest": {
+              "metric": {
+                "aggregate": "sum",
+                "api_field": "TotalTaxes"
+              }
+            }
+          },
+          "name": "total_taxes"
+        }
+      },
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/arcgis/madison/parcels/**/*.parquet"
+      },
+      "description": "Madison parcel boundaries and property information.",
+      "loader": "stmsn-ingest.arcgis",
+      "meta": {
+        "crs": 8193,
+        "endpoint": "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA2/FeatureServer/0/query",
+        "ingest": {
+          "dataset": "parcels",
+          "validation": {
+            "enabled": true,
+            "tolerance_percent": 5
+          }
+        }
+      },
+      "name": "madison_parcels",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {
+        "crs": 8193
+      },
+      "source_name": "arcgis",
+      "tags": [
+        "monthly",
+        "parcels"
+      ],
+      "unique_id": "source.stmsn_dbt.arcgis.madison_parcels"
+    },
+    "source.stmsn_dbt.arcgis.madison_streets": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/arcgis/madison/streets/**/*.parquet"
+      },
+      "description": "Madison street centerlines.",
+      "loader": "stmsn-ingest.arcgis",
+      "meta": {
+        "crs": 8193,
+        "endpoint": "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_ENGR/MapServer/1/query",
+        "ingest": {
+          "dataset": "streets"
+        }
+      },
+      "name": "madison_streets",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {
+        "crs": 8193
+      },
+      "source_name": "arcgis",
+      "tags": [
+        "monthly",
+        "streets"
+      ],
+      "unique_id": "source.stmsn_dbt.arcgis.madison_streets"
+    },
+    "source.stmsn_dbt.arcgis.madison_tod_overlay": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/arcgis/madison/tod_overlays/**/*.parquet"
+      },
+      "description": "Madison Transit-Oriented Development Overlay Zoning District Boundary.",
+      "loader": "stmsn-ingest.arcgis",
+      "meta": {
+        "crs": 8193,
+        "endpoint": "https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_PLANNING/MapServer/16/query",
+        "ingest": {
+          "dataset": "tod_overlays"
+        }
+      },
+      "name": "madison_tod_overlay",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {
+        "crs": 8193
+      },
+      "source_name": "arcgis",
+      "tags": [
+        "monthly"
+      ],
+      "unique_id": "source.stmsn_dbt.arcgis.madison_tod_overlay"
+    },
+    "source.stmsn_dbt.legacy.madison_lakes_and_rivers": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "gs://stmsn-bronze/legacy/madison-lakes-rivers/*.parquet"
+      },
+      "description": "Legacy Madison lakes and rivers geometry.",
+      "loader": "",
+      "meta": {},
+      "name": "madison_lakes_and_rivers",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {},
+      "source_name": "legacy",
+      "tags": [],
+      "unique_id": "source.stmsn_dbt.legacy.madison_lakes_and_rivers"
+    },
+    "source.stmsn_dbt.webfiles.madison_tax_roll": {
+      "columns": {},
+      "config": {
+        "enabled": true,
+        "external_location": "read_parquet('gs://stmsn-bronze/webfiles/madison/tax_roll/**/*.parquet', union_by_name=True)",
+        "formatter": "oldstyle"
+      },
+      "description": "Madison tax roll data from City of Madison Finance Department.",
+      "loader": "stmsn-ingest.webfiles",
+      "meta": {
+        "endpoint": "https://www.cityofmadison.com/finance/documents/treasury/tax-roll/",
+        "ingest": {
+          "dataset": "tax_roll",
+          "excel": {
+            "header_detection": "auto",
+            "sheet": 0
+          },
+          "file_type": "xlsx",
+          "partition": [
+            {
+              "field": "year",
+              "pattern": "\\d{4}",
+              "source": "filename"
+            }
+          ],
+          "url_patterns": [
+            "{year}taxroll.xlsx",
+            "TaxRoll{year}.xlsx"
+          ]
+        }
+      },
+      "name": "madison_tax_roll",
+      "original_file_path": "models/bronze/madison.yml",
+      "source_meta": {},
+      "source_name": "webfiles",
+      "tags": [
+        "tax_roll",
+        "yearly"
+      ],
+      "unique_id": "source.stmsn_dbt.webfiles.madison_tax_roll"
+    }
+  }
+}

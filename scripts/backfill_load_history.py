@@ -2,9 +2,9 @@
 parquet already in the bronze bucket, so the first stmsn-ingest run doesn't
 re-download years that were already loaded by stmsn-dlt.
 
-Scans both layouts:
-  - old (stmsn-dlt):  gs://{bucket}/webfiles/{jurisdiction}/{dataset}/year=*/*.parquet
-  - new (layout.py):  gs://{bucket}/bronze/webfiles/{jurisdiction}/{dataset}/year=*/*.parquet
+Scans gs://{bucket}/webfiles/{jurisdiction}/{dataset}/year=*/*.parquet — the
+one layout, shared by stmsn-dlt and layout.py (there is no `bronze/` folder;
+"bronze" is only ever the bucket name).
 
 For each (jurisdiction, dataset, year) found, one history row is created with
 the real row count (counted from the parquet) and a source URL reconstructed
@@ -24,7 +24,7 @@ from urllib.parse import urljoin
 import duckdb
 import yaml
 
-ROOTS = ("webfiles", "bronze/webfiles")
+ROOTS = ("webfiles",)
 
 
 def build_records(fs, bucket: str, config: dict) -> list[dict]:
