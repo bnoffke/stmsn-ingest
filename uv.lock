@@ -1638,7 +1638,7 @@ wheels = [
 [[package]]
 name = "stmsn-catalog"
 version = "0.1.0"
-source = { git = "https://github.com/bnoffke/stmsn-catalog#b2795b0f7234982c4251ce2bf23c9b5db028b890" }
+source = { git = "https://github.com/bnoffke/stmsn-catalog#5e9b76ea472edba27347db792e66d3edee38c29a" }
 dependencies = [
     { name = "google-cloud-storage" },
 ]

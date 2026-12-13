@@ -73,3 +73,23 @@ def test_failed_write_cleans_temp_and_keeps_prior(memory_fs, monkeypatch):
     with memory_fs.open(uri, "rb") as f:
         assert pd.read_parquet(f)["a"].tolist() == [1]  # prior object intact
     assert [p for p in memory_fs.ls("/b/year=2026") if "tmp-" in p] == []
+
+
+def test_no_cache_is_set_on_temp_file_before_rename(memory_fs, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        memory_fs,
+        "setxattrs",
+        lambda path, **kw: calls.append(("setxattrs", path, kw)),
+        raising=False,
+    )
+    real_mv = memory_fs.mv
+    monkeypatch.setattr(
+        memory_fs, "mv", lambda a, b: (calls.append(("mv", a, b)), real_mv(a, b))
+    )
+    uri = write_parquet(pd.DataFrame({"a": [1]}), "memory://b/t.parquet", fs=memory_fs)
+
+    (op1, tmp, kw), (op2, src, dst) = calls
+    assert (op1, op2) == ("setxattrs", "mv")
+    assert tmp == src and dst == uri
+    assert kw == {"fixed_key_metadata": {"cache_control": "no-cache"}}

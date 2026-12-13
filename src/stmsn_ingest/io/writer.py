@@ -34,8 +34,19 @@ def _atomic_write(frame, target_uri: str, fs, kwargs) -> str:
     tmp_uri = f"{target_uri}.tmp-{uuid4().hex[:8]}"
     frame.to_parquet(tmp_uri, filesystem=fs, **kwargs)
     try:
+        _disable_caching(fs, tmp_uri)
         fs.mv(tmp_uri, target_uri)
     except Exception:
         fs.rm(tmp_uri, recursive=False)
         raise
     return target_uri
+
+
+def _disable_caching(fs, uri: str) -> None:
+    """Targets are overwritten in place, and GCS caches publicly readable objects
+    for an hour by default, so a dbt build right after an ingest could read the
+    previous snapshot. Set before the rename so the target never exists without it.
+    Memory and local filesystems have no such metadata.
+    """
+    if hasattr(fs, "setxattrs"):
+        fs.setxattrs(uri, fixed_key_metadata={"cache_control": "no-cache"})

@@ -93,6 +93,14 @@ def test_overwrite_is_single_object(ephemeral_bucket, gcs_fs):
         assert pd.read_parquet(f)["a"].tolist() == [2, 3]
 
 
+def test_written_object_is_not_cached(ephemeral_bucket, gcs_fs):
+    """Readers of a public bucket must see a replaced snapshot immediately."""
+    uri = partition(ephemeral_bucket, "no_cache", 2026)
+    for value in (1, 2):  # an overwrite must keep it too
+        write_parquet(pd.DataFrame({"a": [value]}), uri, fs=gcs_fs)
+        assert storage_blob(ephemeral_bucket, uri).cache_control == "no-cache"
+
+
 def test_layout_glob_roundtrip(ephemeral_bucket, gcs_fs):
     """T4 — what layout.py says gets written is what its own globs find."""
     expected = {}
