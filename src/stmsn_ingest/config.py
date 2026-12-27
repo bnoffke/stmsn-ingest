@@ -17,6 +17,11 @@ class Settings:
     project_id: str | None = None
 
 
+def load_census_api_key() -> str | None:
+    """None when unset; the census pipeline rejects that only if it needs the key."""
+    return os.environ.get("CENSUS_API_KEY", "").strip() or None
+
+
 def load_settings() -> Settings:
     bucket = os.environ.get("STMSN_BUCKET")
     if not bucket:

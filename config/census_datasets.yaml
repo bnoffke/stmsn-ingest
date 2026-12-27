@@ -1,0 +1,180 @@
+# Census dataset configuration: ACS estimates, decennial counts, boundaries and
+# the 2010 -> 2020 crosswalk. See docs/census.md for how to use them for trends.
+#
+# vintages: the release year. The newest one listed may be unpublished (skipped
+#   until it exists); any other missing vintage is an error.
+# Loaded vintages are skipped, so after changing `tables` rerun with --force.
+
+x-tables: &block_group_tables
+  - B01001   # age and sex; _001 is total population
+  - B01002   # median age
+  - B03002   # race by Hispanic origin
+  - B08301   # commute mode
+  - B08303   # commute time
+  - B11001   # household type
+  - B15003   # education
+  - B19001   # household income brackets
+  - B19013   # median household income
+  - B19025   # aggregate household income
+  - B23025   # employment status
+  - B25002   # occupancy
+  - B25003   # tenure: owner / renter
+  - B25010   # average household size
+  - B25024   # units in structure
+  - B25034   # year built (bracket codes shift between vintages; use label)
+  - B25044   # tenure by vehicles available
+  - B25064   # median gross rent
+  - B25070   # rent as a share of income
+  - B25077   # median home value
+  - B25091   # owner costs as a share of income
+  - C17002   # income to poverty ratio
+
+x-larger-tables: &tract_tables
+  - B01001
+  - B01002
+  - B03002
+  - B08301
+  - B08303
+  - B11001
+  - B15003
+  - B19001
+  - B19013
+  - B19025
+  - B23025
+  - B25002
+  - B25003
+  - B25010
+  - B25024
+  - B25034
+  - B25044
+  - B25064
+  - B25070
+  - B25077
+  - B25091
+  - C17002
+  # Not published for block groups:
+  - B08201   # household size by vehicles available
+  - B17001   # poverty status by age and sex
+  - B25106   # housing cost burden by tenure and income
+
+x-decennial: &decennial_variables
+  population: P1_001
+  race_ethnicity_total: P5_001
+  not_hispanic: P5_002
+  not_hispanic_white: P5_003
+  not_hispanic_black: P5_004
+  not_hispanic_american_indian: P5_005
+  not_hispanic_asian: P5_006
+  not_hispanic_pacific_islander: P5_007
+  not_hispanic_other: P5_008
+  not_hispanic_two_or_more: P5_009
+  hispanic: P5_010
+  housing_units: H3_001
+  households: H3_002
+  vacant_units: H3_003
+  owned_with_mortgage: H4_002
+  owned_free_and_clear: H4_003
+  renters: H4_004
+
+jurisdictions:
+  dane:
+    crs: 8193  # NAD83(HARN) / WISCRS Dane County (ftUS)
+    area:
+      state: "55"
+      county: "025"
+      places: ["48000"]  # Madison city
+    datasets:
+      # --- ACS 5-year: 2014/2019/2024 do not overlap and form the trend.
+      # 2025 is only a "latest" snapshot.
+      - name: acs5_block_group
+        kind: acs
+        survey: acs5
+        geography: block_group
+        vintages: [2014, 2019, 2024, 2025]
+        tables: *block_group_tables
+      - name: acs5_tract
+        kind: acs
+        survey: acs5
+        geography: tract
+        vintages: [2014, 2019, 2024, 2025]
+        tables: *tract_tables
+      - name: acs5_area
+        kind: acs
+        survey: acs5
+        geography: area
+        vintages: [2014, 2019, 2024, 2025]
+        tables: *tract_tables
+
+      # --- ACS 1-year: annual line for the city and county. No standard 2020 release.
+      - name: acs1_area
+        kind: acs
+        survey: acs1
+        geography: area
+        vintages: [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025]
+        tables: *tract_tables
+        tables_since:
+          B23025: 2011
+
+      # --- Decennial counts
+      - name: decennial_block_group
+        kind: decennial
+        geography: block_group
+        vintages: [2010, 2020]
+        variables: *decennial_variables
+      - name: decennial_tract
+        kind: decennial
+        geography: tract
+        vintages: [2010, 2020]
+        variables: *decennial_variables
+      - name: decennial_area
+        kind: decennial
+        geography: area
+        vintages: [2010, 2020]
+        variables: *decennial_variables
+
+      # --- Boundaries
+      - name: block_groups
+        kind: boundaries
+        geography: block_group
+        vintages: [2014, 2019, 2024, 2025]
+      - name: tracts
+        kind: boundaries
+        geography: tract
+        vintages: [2014, 2019, 2024, 2025]
+      - name: places
+        kind: boundaries
+        geography: place
+        vintages: [2014, 2019, 2024, 2025]
+
+      # --- 2010 -> 2020 boundary conversion
+      - name: block_relationship
+        kind: block_relationship
+        geography: block
+        vintages: [2020]
+      - name: decennial_blocks
+        kind: decennial
+        geography: block
+        vintages: [2010]
+        variables:
+          population: P1_001
+          housing_units: H3_001
+          households: H3_002
+          owned_with_mortgage: H4_002
+          owned_free_and_clear: H4_003
+          renters: H4_004
+      - name: crosswalk_block_group
+        kind: crosswalk
+        source_geography: block_group
+        geography: block_group
+        vintages: [2020]
+      - name: crosswalk_tract
+        kind: crosswalk
+        source_geography: block_group
+        geography: tract
+        vintages: [2020]
+      # For the tables not published for block groups.
+      - name: crosswalk_tract_from_tract
+        kind: crosswalk
+        source_geography: tract
+        geography: tract
+        vintages: [2020]

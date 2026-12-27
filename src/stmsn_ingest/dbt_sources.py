@@ -19,6 +19,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from stmsn_ingest.config import ConfigError
+from stmsn_ingest.sources.census.config import CensusArea, CensusOptions
 
 #: Source ``loader:`` value -> pipeline name. A source whose loader is absent or
 #: unrecognized is invisible to this library, which is how the dbt project's
@@ -26,6 +27,7 @@ from stmsn_ingest.config import ConfigError
 LOADERS = {
     "stmsn-ingest.arcgis": "arcgis",
     "stmsn-ingest.webfiles": "webfiles",
+    "stmsn-ingest.census": "census",
 }
 
 
@@ -79,7 +81,18 @@ class WebfilesIngestMeta(_Strict):
     excel: Optional[ExcelSpec] = None
 
 
-INGEST_META = {"arcgis": ArcgisIngestMeta, "webfiles": WebfilesIngestMeta}
+class CensusIngestMeta(CensusOptions):
+    """The YAML config's own schema, plus the keys every ``meta.ingest`` has."""
+
+    dataset: str
+    jurisdiction: Optional[str] = None
+
+
+INGEST_META = {
+    "arcgis": ArcgisIngestMeta,
+    "webfiles": WebfilesIngestMeta,
+    "census": CensusIngestMeta,
+}
 
 
 # --------------------------------------------------------------------------
@@ -170,7 +183,7 @@ def select(
 
     Manifest source nodes are per-table and each carries its parent source's
     ``loader`` alongside its own resolved ``tags``, so both filters apply to one
-    flat list. With only ``selector`` given, the result spans both pipelines.
+    flat list. With only ``selector`` given, the result spans every pipeline.
     """
     tag = parse_selector(selector) if selector else None
     nodes = []
@@ -192,7 +205,7 @@ def pipelines_for(manifest: dict, selector: Optional[str] = None) -> list[str]:
     """Distinct pipelines a selector touches, so a caller can run the right ones
     without being told which."""
     found = {_pipeline_for(n) for n in select(manifest, selector=selector)}
-    return [p for p in ("arcgis", "webfiles") if p in found]
+    return [p for p in ("arcgis", "webfiles", "census") if p in found]
 
 
 # --------------------------------------------------------------------------
@@ -283,7 +296,32 @@ def _webfiles_dataset(node: dict) -> dict:
     return dataset
 
 
-_BUILDERS = {"arcgis": _arcgis_dataset, "webfiles": _webfiles_dataset}
+def _census_dataset(node: dict) -> dict:
+    meta = _ingest_meta(node, "census")
+    return {
+        "name": meta.dataset,
+        "description": node.get("description") or "",
+        "base_url": _endpoint(node),
+        **meta.model_dump(exclude={"dataset", "jurisdiction"}, exclude_none=True),
+    }
+
+
+_BUILDERS = {
+    "arcgis": _arcgis_dataset,
+    "webfiles": _webfiles_dataset,
+    "census": _census_dataset,
+}
+
+
+def _census_area(node: dict) -> dict:
+    """FIPS codes, declared once as ``meta.area`` on the source."""
+    raw = (node.get("source_meta") or {}).get("area")
+    if raw is None:
+        raise ConfigError(f"{_node_id(node)}: the source needs meta.area (state, county, places)")
+    try:
+        return CensusArea.model_validate(raw).model_dump()
+    except ValidationError as exc:
+        raise ConfigError(f"{_node_id(node)}: invalid meta.area\n{exc}") from exc
 
 
 def _crs_for(node: dict) -> Optional[int]:
@@ -304,6 +342,8 @@ def to_config(
         crs = _crs_for(node)
         if crs is not None:
             entry["crs"] = crs
+        if pipeline == "census":
+            entry["area"] = _census_area(node)
         entry["datasets"].append(build(node))
     return {"jurisdictions": jurisdictions}
 
@@ -357,6 +397,8 @@ def check_project(manifest: dict, bucket: str) -> list[str]:
         node_id = _node_id(node)
         try:
             _BUILDERS[pipeline](node)
+            if pipeline == "census":
+                _census_area(node)
             meta = _ingest_meta(node, pipeline)
         except ConfigError as exc:
             findings.append(str(exc))

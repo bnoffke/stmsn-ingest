@@ -1,7 +1,7 @@
 # stmsn-ingest
 
-Ingestion pipelines for Strong Towns Madison data analysis. Two sources
-(ArcGIS REST layers, web-published files) feed one shared core: GeoParquet 1.1
+Ingestion pipelines for Strong Towns Madison data analysis. Three sources
+(ArcGIS REST layers, web-published files, the Census Bureau) feed one shared core: GeoParquet 1.1
 writes (zstd, covering bbox) to GCS, load-history/validation bookkeeping in the
 shared `stmsn.ducklake` DuckLake catalog, and metric validation against the
 existing baseline before anything is written.
@@ -25,7 +25,19 @@ uv run stmsn-ingest webfiles [--config config/webfiles_datasets.yaml] [--dataset
 ```
 
 `--dry-run` writes a 1000-row sample to a local temp directory (or
-`--local-dir`) and touches neither GCS nor the catalog.
+`--local-dir`) and touches neither GCS nor the catalog. For `census` it writes
+every row, because the data is small.
+
+### Census
+
+```bash
+CENSUS_API_KEY="$(gcloud secrets versions access latest --secret=census-api-key --project=madison-municipal-data)" \
+  uv run stmsn-ingest census [--datasets acs5_tract ...] [--force] [--dry-run]
+```
+
+ACS estimates, decennial counts, tract and block group boundaries, and a
+2010-to-2020 crosswalk for Dane County. Read [`docs/census.md`](docs/census.md)
+before building trends: ACS releases overlap, and boundaries changed in 2020.
 
 ## Configuration from dbt sources
 
@@ -40,7 +52,7 @@ uv run stmsn-ingest validate-dbt --dbt-project .               # no GCS, no cata
 ```
 
 - **`loader:`** on the source picks the pipeline (`stmsn-ingest.arcgis`,
-  `stmsn-ingest.webfiles`). A source without one is invisible here.
+  `stmsn-ingest.webfiles`, `stmsn-ingest.census`). A source without one is invisible here.
 - **`tags:`** on each table are selected with `--select tag:<name>` — dbt's own
   syntax, and the same string `dbt build --select` takes, so one selector drives
   ingestion and the build that follows.
