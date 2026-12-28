@@ -72,6 +72,13 @@ Use the weight that matches what is counted: `weight_population` for people,
   world-readable. Use them only as a local check:
   `uv run python scripts/compare_nhgis_crosswalk.py <nhgis zip> <local crosswalk parquet>`.
 
+## Splitting block groups across other areas
+
+Districts and plans cut across block groups. `blocks` (2020 shapes) and
+`decennial_blocks` for 2020 give the share of each block group's people, households,
+owners or renters on each side. This is closer to published city totals than
+splitting by land area or by parcel dwelling units, which misses dorms.
+
 ## Columns
 
 - **ACS:** `geoid, name, table_id, variable, label, estimate, moe,
@@ -81,7 +88,7 @@ Use the weight that matches what is counted: `weight_population` for people,
 - **Decennial:** `geoid, name, table_id, variable, label, value`. `variable` is the
   same code in both years (`P5_010`); `label` is the name from the config.
 - **Boundaries:** `geoid, name, geography, land_sqm, water_sqm, geometry`, in
-  EPSG:8193 and clipped to the shoreline.
+  EPSG:8193 and clipped to the shoreline. `blocks` (2020 only) is not clipped.
 
 ## API key
 

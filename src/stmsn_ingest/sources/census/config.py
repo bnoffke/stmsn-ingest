@@ -15,7 +15,7 @@ Geography = Literal["block", "block_group", "tract", "place", "area"]
 _RULES = {
     "acs": ({"block_group", "tract", "area"}, ("survey", "tables")),
     "decennial": ({"block", "block_group", "tract", "area"}, ("variables",)),
-    "boundaries": ({"block_group", "tract", "place"}, ()),
+    "boundaries": ({"block", "block_group", "tract", "place"}, ()),
     "block_relationship": ({"block"}, ()),
     "crosswalk": ({"block_group", "tract"}, ("source_geography",)),
 }
@@ -66,6 +66,8 @@ class CensusOptions(BaseModel):
             raise ValueError("decennial vintages must be 2010 or 2020")
         if self.kind in ("block_relationship", "crosswalk") and self.vintages != [2020]:
             raise ValueError(f"kind {self.kind} only exists for vintage 2020")
+        if self.kind == "boundaries" and self.geography == "block" and self.vintages != [2020]:
+            raise ValueError("block boundaries are only supported for vintage 2020")
         return self
 
 
