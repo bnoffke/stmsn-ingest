@@ -4,6 +4,9 @@ Boundaries are the 1:500,000 cartographic files, clipped to the shoreline so
 lakes do not distort maps. They are read as shapefiles rather than through
 ``ArcGISClient``, which treats every ring after the first as a hole and so
 corrupts multi-part shapes such as Madison's city limits.
+
+Blocks have no cartographic file, so they come from the full-detail 2020
+redistricting shapefile of the county and are not clipped to the shoreline.
 """
 
 import io
@@ -14,10 +17,13 @@ import geopandas as gpd
 import pandas as pd
 import requests
 
+from stmsn_ingest.config import ConfigError
 from stmsn_ingest.sources.census.client import CensusApiError, NotPublishedError
 from stmsn_ingest.sources.census.config import GEO_BASE, CensusArea
 
 _LAYERS = {"block_group": "bg", "tract": "tract", "place": "place"}
+#: The county block files sit in folders named after the state.
+_BLOCK_STATE_DIRS = {"55": "55_WISCONSIN"}
 #: Places are kept when at least this share of their area is inside the county.
 PLACE_MIN_SHARE = 0.01
 
@@ -47,8 +53,20 @@ class GeographyClient:
         self._cache: dict[str, bytes] = {}
 
     def boundary_url(self, geography: str, vintage: int, area: CensusArea) -> str:
+        if geography == "block":
+            return self._block_url(area)
         layer = _LAYERS[geography]
         return f"{self.base_url}/tiger/GENZ{vintage}/shp/cb_{vintage}_{area.state}_{layer}_500k.zip"
+
+    def _block_url(self, area: CensusArea) -> str:
+        folder = _BLOCK_STATE_DIRS.get(area.state)
+        if folder is None:
+            raise ConfigError(f"no block file folder known for state {area.state}")
+        county = area.state + area.county
+        return (
+            f"{self.base_url}/tiger/TIGER2020PL/STATE/{folder}/{county}"
+            f"/tl_2020_{county}_tabblock20.zip"
+        )
 
     def relationship_url(self, area: CensusArea) -> str:
         return (
@@ -82,6 +100,9 @@ class GeographyClient:
         self, geography: str, *, vintage: int, area: CensusArea, crs: int
     ) -> gpd.GeoDataFrame:
         raw = self._read_layer(geography, vintage, area).to_crs(epsg=crs)
+        if geography == "block":
+            # Block columns carry a 20 suffix: GEOID20, COUNTYFP20, ...
+            raw = raw.rename(columns=lambda name: name.removesuffix("20"))
         if geography == "place":
             tracts = self._read_layer("tract", vintage, area).to_crs(epsg=crs)
             county = tracts[tracts["COUNTYFP"] == area.county].union_all()

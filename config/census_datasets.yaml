@@ -146,6 +146,12 @@ jurisdictions:
         geography: place
         vintages: [2014, 2019, 2024, 2025]
 
+      # 2020 only; with decennial_blocks, splits block groups across other areas
+      - name: blocks
+        kind: boundaries
+        geography: block
+        vintages: [2020]
+
       # --- 2010 -> 2020 boundary conversion
       - name: block_relationship
         kind: block_relationship
@@ -154,7 +160,7 @@ jurisdictions:
       - name: decennial_blocks
         kind: decennial
         geography: block
-        vintages: [2010]
+        vintages: [2010, 2020]
         variables:
           population: P1_001
           housing_units: H3_001

@@ -1,10 +1,12 @@
 import traceback
 
+import geopandas as gpd
 import pandas as pd
 import pytest
 import requests
 import yaml
 from pydantic import ValidationError
+from shapely.geometry import box
 
 from stmsn_ingest.config import ConfigError
 from stmsn_ingest.sources.census import client as client_module
@@ -17,6 +19,7 @@ from stmsn_ingest.sources.census.client import (
 )
 from stmsn_ingest.sources.census.config import CensusArea, CensusDataset
 from stmsn_ingest.sources.census.crosswalk import BLOCK_VARIABLES, build_crosswalk
+from stmsn_ingest.sources.census.geography import GeographyClient
 
 KEY = "s3cret-key"
 AREA = CensusArea(state="55", county="025", places=("48000",))
@@ -162,6 +165,43 @@ def test_bad_options_are_rejected(change):
     CensusDataset.model_validate(good)
     with pytest.raises(ValidationError):
         CensusDataset.model_validate({**good, **change})
+
+
+def test_block_boundaries_are_2020_only():
+    good = dict(name="blocks", kind="boundaries", geography="block", vintages=[2020])
+    CensusDataset.model_validate(good)
+    with pytest.raises(ValidationError, match="2020"):
+        CensusDataset.model_validate({**good, "vintages": [2020, 2024]})
+
+
+# --- boundaries ------------------------------------------------------------
+
+
+def test_block_url_is_the_county_file():
+    client = GeographyClient(base_url="https://x")
+    assert client.boundary_url("block", 2020, AREA) == (
+        "https://x/tiger/TIGER2020PL/STATE/55_WISCONSIN/55025/tl_2020_55025_tabblock20.zip"
+    )
+    with pytest.raises(ConfigError, match="state 17"):
+        client.boundary_url("block", 2020, CensusArea(state="17", county="031"))
+
+
+def test_block_boundaries_use_the_standard_columns(monkeypatch):
+    raw = gpd.GeoDataFrame(
+        {
+            "COUNTYFP20": ["025", "027"],
+            "GEOID20": ["550250001001000", "550270001001000"],
+            "NAME20": ["Block 1000", "Block 1000"],
+            "ALAND20": [10, 20],
+            "AWATER20": [0, 0],
+        },
+        geometry=[box(-89.4, 43.0, -89.3, 43.1)] * 2,
+        crs="EPSG:4269",
+    )
+    monkeypatch.setattr(GeographyClient, "_read_layer", lambda *args: raw)
+    df = GeographyClient().fetch_boundaries("block", vintage=2020, area=AREA, crs=8193)
+    assert df["geoid"].tolist() == ["550250001001000"]
+    assert df["geography"].tolist() == ["block"] and df["land_sqm"].tolist() == [10]
 
 
 # --- crosswalk -------------------------------------------------------------
