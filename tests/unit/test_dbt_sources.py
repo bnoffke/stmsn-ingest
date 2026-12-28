@@ -222,3 +222,54 @@ def test_check_project_is_unaffected_by_glob_style(manifest):
     n = node(manifest, "madison_streets")
     n["config"]["external_location"] = "gs://stmsn-bronze/arcgis/madison/streets/year=*/*.parquet"
     assert check_project(manifest, BUCKET) == []
+
+
+# --- census ----------------------------------------------------------------
+
+
+def census_manifest(**ingest):
+    options = {
+        "dataset": "acs5_tract",
+        "jurisdiction": "dane",
+        "kind": "acs",
+        "survey": "acs5",
+        "geography": "tract",
+        "vintages": [2024],
+        "tables": ["B01001"],
+        **ingest,
+    }
+    return {
+        "sources": {
+            "source.x.census.dane_acs5_tract": {
+                "source_name": "census",
+                "name": "dane_acs5_tract",
+                "loader": "stmsn-ingest.census",
+                "original_file_path": "models/bronze/madison.yml",
+                "tags": ["census"],
+                "source_meta": {"crs": 8193, "area": {"state": "55", "county": "025"}},
+                "meta": {"endpoint": "https://api.census.gov/data", "ingest": options},
+                "config": {
+                    "external_location": "gs://stmsn-bronze/census/dane/acs5_tract/**/*.parquet"
+                },
+            }
+        }
+    }
+
+
+def test_census_config_from_dbt():
+    from stmsn_ingest.sources.census.config import CensusArea, CensusDataset
+
+    manifest = census_manifest()
+    assert pipelines_for(manifest, "tag:census") == ["census"]
+    entry = to_config(manifest, "census")["jurisdictions"]["dane"]
+    assert entry["crs"] == 8193
+    assert CensusArea.model_validate(entry["area"]).county == "025"
+    assert CensusDataset.model_validate(entry["datasets"][0]).name == "acs5_tract"
+    assert check_project(manifest, BUCKET) == []
+
+
+def test_census_dbt_problems_are_reported():
+    assert "invalid meta.ingest" in check_project(census_manifest(tabels=[]), BUCKET)[0]
+    manifest = census_manifest()
+    next(iter(manifest["sources"].values()))["source_meta"] = {}
+    assert "meta.area" in check_project(manifest, BUCKET)[0]

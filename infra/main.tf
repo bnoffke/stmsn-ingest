@@ -39,6 +39,22 @@ resource "google_service_account_iam_member" "impersonators" {
   member             = each.value
 }
 
+# Container only: the value is added with gcloud, because a value set here would
+# be readable in the Terraform state. See docs/census.md.
+resource "google_secret_manager_secret" "census_api_key" {
+  secret_id = "census-api-key"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "runner_census_api_key" {
+  secret_id = google_secret_manager_secret.census_api_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.ingest_runner.email}"
+}
+
 output "service_account_email" {
   value = google_service_account.ingest_runner.email
 }

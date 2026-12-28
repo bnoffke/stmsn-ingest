@@ -1,4 +1,4 @@
-"""Entry point: stmsn-ingest arcgis|webfiles|run|validate-dbt [flags].
+"""Entry point: stmsn-ingest arcgis|webfiles|census|run|validate-dbt [flags].
 
 The only place env vars are read; everything below takes explicit bucket/fs.
 """
@@ -7,11 +7,12 @@ import argparse
 import os
 import tempfile
 
-from stmsn_ingest.config import load_settings
+from stmsn_ingest.config import load_census_api_key, load_settings
 
 PIPELINE_DEFAULT_CONFIG = {
     "arcgis": "config/arcgis_datasets.yaml",
     "webfiles": "config/webfiles_datasets.yaml",
+    "census": "config/census_datasets.yaml",
 }
 
 
@@ -41,7 +42,8 @@ def _add_common(parser: argparse.ArgumentParser, default_config: str) -> None:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Write a 1000-row sample to a local directory; no GCS, no catalog",
+        help="Write a 1000-row sample (census: every row) to a local directory; "
+        "no GCS, no catalog",
     )
     parser.add_argument(
         "--local-dir", help="Output directory for --dry-run (default: a temp dir)"
@@ -63,6 +65,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     webfiles.add_argument(
         "--url", help="Bypass discovery and load this URL (requires --datasets)"
+    )
+
+    census = sub.add_parser(
+        "census", help="Ingest census estimates, counts and boundaries (needs CENSUS_API_KEY)"
+    )
+    _add_common(census, PIPELINE_DEFAULT_CONFIG["census"])
+    census.add_argument(
+        "--force", action="store_true", help="Reload vintages already in load history"
     )
 
     run = sub.add_parser(
@@ -139,7 +149,7 @@ def _run_pipeline(pipeline: str, config, args, bucket, fs, catalog, local_dir) -
             local_dir=local_dir,
             catalog=catalog,
         )
-    else:
+    elif pipeline == "webfiles":
         from stmsn_ingest.pipelines.webfiles import run_pipeline
 
         run_pipeline(
@@ -153,6 +163,22 @@ def _run_pipeline(pipeline: str, config, args, bucket, fs, catalog, local_dir) -
             dry_run=args.dry_run,
             local_dir=local_dir,
         )
+    elif pipeline == "census":
+        from stmsn_ingest.pipelines.census import run_pipeline
+
+        run_pipeline(
+            config,
+            bucket,
+            fs,
+            api_key=load_census_api_key(),
+            catalog=catalog,
+            dataset_filter=args.datasets,
+            force=getattr(args, "force", False),
+            dry_run=args.dry_run,
+            local_dir=local_dir,
+        )
+    else:
+        raise ValueError(f"unknown pipeline: {pipeline}")
 
 
 def main(argv=None) -> int:
