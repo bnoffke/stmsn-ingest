@@ -47,7 +47,7 @@ very small areas.
 |---|---|---|
 | `crosswalk_block_group` | 2010 block group | 2020 block group |
 | `crosswalk_tract` | 2010 block group | 2020 tract (preferred for tracts) |
-| `crosswalk_tract_from_tract` | 2010 tract | 2020 tract, only for tables without block groups (B08201, B17001, B25106) |
+| `crosswalk_tract_from_tract` | 2010 tract | 2020 tract, only for tables without block groups (B08201, B17001, B25106, B25119) |
 
 ```sql
 select x.target_geoid as geoid, a.variable, sum(a.estimate * x.weight_renters) as estimate

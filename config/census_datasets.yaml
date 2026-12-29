@@ -19,8 +19,14 @@ x-tables: &block_group_tables
   - B23025   # employment status
   - B25002   # occupancy
   - B25003   # tenure: owner / renter
+  - B25003B  # tenure, Black householders
+  - B25003D  # tenure, Asian householders
+  - B25003H  # tenure, White non-Hispanic householders
+  - B25003I  # tenure, Hispanic householders
+  - B25007   # tenure by age of householder
   - B25010   # average household size
   - B25024   # units in structure
+  - B25032   # tenure by units in structure
   - B25034   # year built (bracket codes shift between vintages; use label)
   - B25044   # tenure by vehicles available
   - B25064   # median gross rent
@@ -43,8 +49,14 @@ x-larger-tables: &tract_tables
   - B23025
   - B25002
   - B25003
+  - B25003B
+  - B25003D
+  - B25003H
+  - B25003I
+  - B25007
   - B25010
   - B25024
+  - B25032
   - B25034
   - B25044
   - B25064
@@ -56,6 +68,7 @@ x-larger-tables: &tract_tables
   - B08201   # household size by vehicles available
   - B17001   # poverty status by age and sex
   - B25106   # housing cost burden by tenure and income
+  - B25119   # median household income by tenure
 
 x-decennial: &decennial_variables
   population: P1_001
