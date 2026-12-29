@@ -68,6 +68,17 @@ def test_acs_long_nulls_sentinels_and_keeps_annotations():
     assert set(df["label"]) == {"Median"} and set(df["variable"]) == {"B19013_001"}
 
 
+def test_acs_long_reads_lettered_tables():
+    """Race iterations end in a letter (B25003B), which must not be read as part of the cell kind."""
+    rows = [
+        ["B25003B_001E", "B25003B_001EA", "B25003B_001M", "B25003B_001MA", "NAME"]
+        + ["state", "county", "tract", "block group"],
+        ["41", None, "35", None, "BG 1", "55", "025", "000100", "1"],
+    ]
+    out = acs_long(rows, "B25003B", "block_group", {"B25003B_001E": "Total"})
+    assert out[["table_id", "variable", "estimate", "moe"]].values.tolist() == [["B25003B", "B25003B_001", 41.0, 35.0]]
+
+
 def test_all_null_annotations_keep_string_type():
     rows = [["B01003_001E", "B01003_001EA", "NAME", "state", "county"], ["5", None, "x", "55", "025"]]
     df = acs_long(rows, "B01003", "county", {})
